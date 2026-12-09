@@ -8,18 +8,26 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 
-/** Home screen widget: shows the last result and has a "Check now" button. */
-class FilterWidget : AppWidgetProvider() {
+/**
+ * Home screen widgets in three fixed sizes:
+ * 4x1 [FilterWidget] (status, last moved mail, button), 2x1 [FilterWidgetMedium]
+ * (short status and reload button) and 1x1 [FilterWidgetSmall] (reload button only).
+ */
+open class FilterWidget : AppWidgetProvider() {
+
+    protected open val size: Size = Size.LARGE
+
+    enum class Size { LARGE, MEDIUM, SMALL }
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { manager.updateAppWidget(it, buildViews(context)) }
+        val views = buildViews(context, size, javaClass)
+        ids.forEach { manager.updateAppWidget(it, views) }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_CHECK_NOW) {
-            val settings = Settings(context)
-            settings.status = "Checking…"
+            Settings(context).report("Checking…", "Checking…")
             FilterWorker.runNow(context)
         }
     }
@@ -27,39 +35,71 @@ class FilterWidget : AppWidgetProvider() {
     companion object {
         const val ACTION_CHECK_NOW = "de.patschgo.tonlinefilter.CHECK_NOW"
 
+        private val ALL = listOf(
+            FilterWidget::class.java to Size.LARGE,
+            FilterWidgetMedium::class.java to Size.MEDIUM,
+            FilterWidgetSmall::class.java to Size.SMALL,
+        )
+
         /** Redraws every placed widget with the current status. */
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context) ?: return
-            val ids = manager.getAppWidgetIds(ComponentName(context, FilterWidget::class.java))
-            if (ids.isEmpty()) return
-            val views = buildViews(context)
-            ids.forEach { manager.updateAppWidget(it, views) }
+            for ((cls, size) in ALL) {
+                val ids = manager.getAppWidgetIds(ComponentName(context, cls))
+                if (ids.isEmpty()) continue
+                val views = buildViews(context, size, cls)
+                ids.forEach { manager.updateAppWidget(it, views) }
+            }
         }
 
-        private fun buildViews(context: Context): RemoteViews {
+        private fun buildViews(context: Context, size: Size, cls: Class<*>): RemoteViews {
             val settings = Settings(context)
-            val views = RemoteViews(context.packageName, R.layout.widget)
-            views.setTextViewText(R.id.widgetStatus, settings.status)
-            val lastMoved = settings.log.lineSequence().firstOrNull { it.isNotBlank() }
-            views.setTextViewText(R.id.widgetLast, lastMoved?.let { "Last moved: $it" } ?: "Nothing moved yet")
+            val layout = when (size) {
+                Size.LARGE -> R.layout.widget
+                Size.MEDIUM -> R.layout.widget_medium
+                Size.SMALL -> R.layout.widget_small
+            }
+            val views = RemoteViews(context.packageName, layout)
 
-            val checkIntent = Intent(context, FilterWidget::class.java).setAction(ACTION_CHECK_NOW)
+            when (size) {
+                Size.LARGE -> {
+                    views.setTextViewText(R.id.widgetStatus, settings.status)
+                    val lastMoved = settings.log.lineSequence().firstOrNull { it.isNotBlank() }
+                    views.setTextViewText(
+                        R.id.widgetLast,
+                        lastMoved?.let { "Last moved: $it" } ?: "Nothing moved yet"
+                    )
+                }
+                Size.MEDIUM -> views.setTextViewText(R.id.widgetStatus, settings.shortStatus)
+                Size.SMALL -> Unit
+            }
+
+            val checkIntent = Intent(context, cls).setAction(ACTION_CHECK_NOW)
             views.setOnClickPendingIntent(
                 R.id.widgetCheck,
                 PendingIntent.getBroadcast(
-                    context, 0, checkIntent,
+                    context, size.ordinal, checkIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
-            val openIntent = Intent(context, MainActivity::class.java)
-            views.setOnClickPendingIntent(
-                R.id.widgetRoot,
-                PendingIntent.getActivity(
-                    context, 1, openIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            if (size != Size.SMALL) {
+                views.setOnClickPendingIntent(
+                    R.id.widgetRoot,
+                    PendingIntent.getActivity(
+                        context, 100, Intent(context, MainActivity::class.java),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
                 )
-            )
+            }
             return views
         }
     }
+}
+
+class FilterWidgetMedium : FilterWidget() {
+    override val size = Size.MEDIUM
+}
+
+class FilterWidgetSmall : FilterWidget() {
+    override val size = Size.SMALL
 }

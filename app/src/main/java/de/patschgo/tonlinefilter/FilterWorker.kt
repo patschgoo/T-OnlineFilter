@@ -19,22 +19,30 @@ class FilterWorker(context: Context, params: WorkerParameters) : Worker(context,
 
     override fun doWork(): Result {
         val settings = Settings(applicationContext)
-        val now = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date())
+        val date = Date()
+        val now = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(date)
+        val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(date)
         val password = settings.getPassword()
         if (settings.email.isBlank() || password.isNullOrEmpty()) {
-            settings.status = "$now: E-mail address or password missing."
+            settings.report("$now: E-mail address or password missing.", "$time · login missing")
             return Result.success()
         }
         return try {
             val outcome = MailFilter(settings.email, password, settings.rules(), settings.spamFolder).run()
             settings.appendLog(outcome.moved.map { "$now  $it" })
-            settings.status = "$now: OK, moved ${outcome.moved.size} message(s) to \"${outcome.spamFolder}\"."
+            settings.report(
+                "$now: OK, moved ${outcome.moved.size} message(s) to \"${outcome.spamFolder}\".",
+                "$time · ${outcome.moved.size} moved"
+            )
             Result.success()
         } catch (e: AuthenticationFailedException) {
-            settings.status = "$now: Login failed. Check the address and the E-Mail-Passwort. (${e.message})"
+            settings.report(
+                "$now: Login failed. Check the address and the E-Mail-Passwort. (${e.message})",
+                "$time · login failed"
+            )
             Result.success()
         } catch (e: Exception) {
-            settings.status = "$now: Error: ${e.javaClass.simpleName}: ${e.message}"
+            settings.report("$now: Error: ${e.javaClass.simpleName}: ${e.message}", "$time · error")
             // Network trouble is usually temporary; the next periodic run will try again.
             Result.success()
         }

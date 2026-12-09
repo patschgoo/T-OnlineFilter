@@ -41,10 +41,18 @@ class Settings(context: Context) {
 
     var status: String
         get() = prefs.getString(KEY_STATUS, "Not run yet.") ?: ""
-        set(v) {
-            prefs.edit().putString(KEY_STATUS, v).apply()
-            FilterWidget.updateAll(appContext)
-        }
+        private set(v) = prefs.edit().putString(KEY_STATUS, v).apply()
+
+    var shortStatus: String
+        get() = prefs.getString(KEY_SHORT_STATUS, "Not run yet") ?: ""
+        private set(v) = prefs.edit().putString(KEY_SHORT_STATUS, v).apply()
+
+    /** Records the result of a check (long text for the app, short text for small widgets). */
+    fun report(full: String, short: String) {
+        shortStatus = short
+        status = full
+        FilterWidget.updateAll(appContext)
+    }
 
     var log: String
         get() = prefs.getString(KEY_LOG, "") ?: ""
@@ -110,6 +118,7 @@ class Settings(context: Context) {
         const val KEY_SPAM_FOLDER = "spam_folder"
         const val KEY_ENABLED = "enabled"
         const val KEY_STATUS = "status"
+        const val KEY_SHORT_STATUS = "short_status"
         const val KEY_LOG = "log"
         const val DEFAULT_BLOCKED = "t-online.de\nhotmail.com"
         const val MAX_LOG_LINES = 50

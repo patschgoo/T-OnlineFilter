@@ -37,11 +37,17 @@ Every push also keeps the APK as a build artifact:
    background job. On Samsung/Xiaomi phones also allow the app to run in the
    background in the phone's own battery settings.
 
-## Widget
+## Widgets
 
-Long-press the home screen, choose **Widgets** and add **T-Online Spamfilter**.
-It shows the last check and the last moved mail. **Check now** runs a check
-straight away, and tapping the rest of the widget opens the app.
+Long-press the home screen, choose **Widgets** and pick one of the three
+fixed sizes:
+
+* **Spamfilter 4×1**: last result, last moved mail and a reload button.
+* **Spamfilter 2×1**: time of the last check, how many mails were moved, and a reload button.
+* **Spamfilter 1×1**: just the reload button.
+
+The reload button checks straight away. Tapping the rest of the 4×1 or 2×1
+widget opens the app.
 
 ## Notes
 

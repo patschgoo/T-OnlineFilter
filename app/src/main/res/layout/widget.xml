@@ -41,11 +41,13 @@
             android:textSize="11sp" />
     </LinearLayout>
 
-    <Button
+    <ImageView
         android:id="@+id/widgetCheck"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:layout_marginStart="8dp"
-        android:text="Check now"
-        android:textSize="12sp" />
+        android:background="@drawable/reload_button_background"
+        android:contentDescription="Check for spam now"
+        android:padding="10dp"
+        android:src="@drawable/ic_reload" />
 </LinearLayout>

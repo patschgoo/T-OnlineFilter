@@ -59,7 +59,7 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.runNow).setOnClickListener {
             if (save()) {
-                settings.status = "Checking…"
+                settings.report("Checking…", "Checking…")
                 FilterWorker.runNow(this)
             }
         }
