@@ -10,8 +10,8 @@ import android.widget.RemoteViews
 
 /**
  * Home screen widgets in three fixed sizes:
- * 4x1 [FilterWidget] (status, last moved mail, button), 2x1 [FilterWidgetMedium]
- * (short status and reload button) and 1x1 [FilterWidgetSmall] (reload button only).
+ * 4x1 [FilterWidget] (status, last moved mail, Check now button), 2x1 [FilterWidgetMedium]
+ * (Check now button only) and 1x1 [FilterWidgetSmall] (reload symbol button only).
  */
 open class FilterWidget : AppWidgetProvider() {
 
@@ -70,8 +70,7 @@ open class FilterWidget : AppWidgetProvider() {
                         lastMoved?.let { "Last moved: $it" } ?: "Nothing moved yet"
                     )
                 }
-                Size.MEDIUM -> views.setTextViewText(R.id.widgetStatus, settings.shortStatus)
-                Size.SMALL -> Unit
+                Size.MEDIUM, Size.SMALL -> Unit
             }
 
             val checkIntent = Intent(context, cls).setAction(ACTION_CHECK_NOW)
@@ -82,7 +81,7 @@ open class FilterWidget : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
-            if (size != Size.SMALL) {
+            if (size == Size.LARGE) {
                 views.setOnClickPendingIntent(
                     R.id.widgetRoot,
                     PendingIntent.getActivity(

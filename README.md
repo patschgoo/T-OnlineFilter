@@ -42,12 +42,12 @@ Every push also keeps the APK as a build artifact:
 Long-press the home screen, choose **Widgets** and pick one of the three
 fixed sizes:
 
-* **Spamfilter 4×1**: last result, last moved mail and a reload button.
-* **Spamfilter 2×1**: time of the last check, how many mails were moved, and a reload button.
-* **Spamfilter 1×1**: just the reload button.
+* **Spamfilter 4×1**: last result, last moved mail and a **Check now** button.
+* **Spamfilter 2×1**: just the **Check now** button.
+* **Spamfilter 1×1**: just a reload symbol button.
 
-The reload button checks straight away. Tapping the rest of the 4×1 or 2×1
-widget opens the app.
+Each button checks straight away. Tapping the text of the 4×1 widget opens
+the app.
 
 ## Notes
 
