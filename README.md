@@ -2,7 +2,7 @@
 
 A small Android app that logs in to a T-Online mailbox over IMAP
 (`secureimap.t-online.de:993`) every 15 minutes and moves mail from blocked
-sender domains that you choose (none are set by default) into the spam
+sender domains (by default `@t-online.de` and `@hotmail.com`) into the spam
 folder on the server. Any mail app, including the T-Online app, then shows a
 clean inbox.
 
@@ -26,8 +26,7 @@ Every push also keeps the APK as a build artifact:
    (the normal login password usually does not work for other apps).
 2. Open the app and enter your address and that password. The password is
    stored encrypted with a key from the Android Keystore.
-3. Enter the sender domains to block, one per line (for example `example.com`).
-   While the list is empty, nothing is moved.
+3. Check the blocked domains, one per line.
 4. Add everyone who must never be moved to the allow-list: full addresses
    (`mum@t-online.de`) or whole domains (`@example.de`). **Add your own address**
    if it is a t-online.de address.

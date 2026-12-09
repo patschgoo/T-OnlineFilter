@@ -28,11 +28,7 @@ class FilterWorker(context: Context, params: WorkerParameters) : Worker(context,
         return try {
             val outcome = MailFilter(settings.email, password, settings.rules(), settings.spamFolder).run()
             settings.appendLog(outcome.moved.map { "$now  $it" })
-            settings.status = if (settings.rules().blockedDomainList.isEmpty()) {
-                "$now: Login OK. No blocked domains set yet, so nothing was moved."
-            } else {
-                "$now: OK, moved ${outcome.moved.size} message(s) to \"${outcome.spamFolder}\"."
-            }
+            settings.status = "$now: OK, moved ${outcome.moved.size} message(s) to \"${outcome.spamFolder}\"."
             Result.success()
         } catch (e: AuthenticationFailedException) {
             settings.status = "$now: Login failed. Check the address and the E-Mail-Passwort. (${e.message})"

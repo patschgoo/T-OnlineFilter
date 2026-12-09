@@ -106,7 +106,7 @@ class Settings(context: Context) {
         const val KEY_ENABLED = "enabled"
         const val KEY_STATUS = "status"
         const val KEY_LOG = "log"
-        const val DEFAULT_BLOCKED = ""
+        const val DEFAULT_BLOCKED = "t-online.de\nhotmail.com"
         const val MAX_LOG_LINES = 50
 
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
