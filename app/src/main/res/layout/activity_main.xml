@@ -137,27 +137,31 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <Button
                 android:id="@+id/clearLog"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:text="Clear moved list" />
+                android:maxLines="1"
+                android:text="Clear list" />
 
             <Button
                 android:id="@+id/showHistory"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
+                android:maxLines="1"
                 android:text="History" />
 
             <Button
                 android:id="@+id/resetTotal"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
+                android:maxLines="1"
                 android:text="Reset total" />
         </LinearLayout>
     </LinearLayout>

@@ -55,7 +55,7 @@ the app.
 * Under **Check automatically** choose Off, every 15 or 30 minutes, every 1,
   3 or 6 hours, or once a day. 15 minutes is the shortest interval Android
   allows, and it can delay runs when the phone is in deep sleep.
-* The status shows how many mails were moved in total. **Clear moved list**
+* The status shows how many mails were moved in total. **Clear list**
   moves the list of recently moved mails into the history (button **History**,
   keeps the last 2000 entries), and **Reset total** sets the count
   back to 0.
