@@ -50,6 +50,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="top"
+            android:hint="e.g. example.com (empty = move nothing)"
             android:inputType="textMultiLine|textNoSuggestions"
             android:minLines="3" />
 

@@ -30,6 +30,13 @@ class SenderRulesTest {
         assertFalse(rules.shouldMove("broken"))
     }
 
+    @Test fun emptyBlockListMovesNothing() {
+        val empty = SenderRules(blocked = SenderRules.parseList(""), allowed = emptyList())
+        assertTrue(empty.blockedDomainList.isEmpty())
+        assertFalse(empty.shouldMove("anyone@t-online.de"))
+        assertFalse(empty.shouldMove("anyone@hotmail.com"))
+    }
+
     @Test fun parsesLists() {
         val list = SenderRules.parseList(" a.de \n\n b.de, c.de;d.de ")
         assertTrue(list == listOf("a.de", "b.de", "c.de", "d.de"))
