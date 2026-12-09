@@ -2,6 +2,7 @@ package de.patschgo.tonlinefilter
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
@@ -81,6 +82,7 @@ class MainActivity : Activity() {
             settings.clearLog()
             showStatus()
         }
+        findViewById<Button>(R.id.showHistory).setOnClickListener { showHistory() }
         findViewById<Button>(R.id.resetTotal).setOnClickListener {
             settings.resetTotal()
             showStatus()
@@ -148,6 +150,28 @@ class MainActivity : Activity() {
                 append(log)
             }
         }
+    }
+
+    private fun showHistory() {
+        val text = settings.history.ifBlank { "No cleared entries yet." }
+        val view = TextView(this).apply {
+            this.text = text
+            setTextIsSelectable(true)
+            val pad = (16 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad, pad, pad)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Cleared moved list")
+            .setView(android.widget.ScrollView(this).apply { addView(view) })
+            .setPositiveButton("Close", null)
+            .setNegativeButton("Delete history") { _, _ ->
+                AlertDialog.Builder(this)
+                    .setMessage("Delete all cleared entries for good?")
+                    .setPositiveButton("Delete") { _, _ -> settings.clearHistory() }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+            .show()
     }
 
     private fun isIgnoringBatteryOptimisation(): Boolean =

@@ -147,6 +147,13 @@
                 android:text="Clear moved list" />
 
             <Button
+                android:id="@+id/showHistory"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="History" />
+
+            <Button
                 android:id="@+id/resetTotal"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

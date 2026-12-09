@@ -61,7 +61,22 @@ class Settings(context: Context) {
         prefs.edit().remove(KEY_TOTAL).remove(KEY_TOTAL_SINCE).apply()
     }
 
+    /** Older entries that were cleared from the moved list, newest first. */
+    var history: String
+        get() = prefs.getString(KEY_HISTORY, "") ?: ""
+        private set(v) = prefs.edit().putString(KEY_HISTORY, v).apply()
+
+    fun clearHistory() {
+        history = ""
+    }
+
+    /** Moves the current list of moved mails into [history] and empties it. */
     fun clearLog() {
+        val current = log.lines().filter { it.isNotBlank() }
+        if (current.isNotEmpty()) {
+            val old = history.lines().filter { it.isNotBlank() }
+            history = (current + old).take(MAX_HISTORY_LINES).joinToString("\n")
+        }
         log = ""
         FilterWidget.updateAll(appContext)
     }
@@ -146,6 +161,8 @@ class Settings(context: Context) {
         const val KEY_ENABLED = "enabled"
         const val KEY_INTERVAL = "interval_minutes"
         const val KEY_TOTAL = "total_moved"
+        const val KEY_HISTORY = "history"
+        const val MAX_HISTORY_LINES = 2000
         const val KEY_TOTAL_SINCE = "total_since"
 
         /** Choices offered in the app: minutes to label. 0 = off. */

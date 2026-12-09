@@ -56,7 +56,8 @@ the app.
   3 or 6 hours, or once a day. 15 minutes is the shortest interval Android
   allows, and it can delay runs when the phone is in deep sleep.
 * The status shows how many mails were moved in total. **Clear moved list**
-  empties the list of recently moved mails, and **Reset total** sets the count
+  moves the list of recently moved mails into the history (button **History**,
+  keeps the last 2000 entries), and **Reset total** sets the count
   back to 0.
 * Only the sender's address is checked (the `From` header), and the allow-list
   always wins.
