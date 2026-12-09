@@ -8,7 +8,11 @@ clean inbox.
 
 ## Get the APK
 
-Every push builds a debug APK with GitHub Actions.
+On the phone, open the [latest release](../../releases/latest) and tap
+`T-OnlineFilter.apk`, then open it and allow "install unknown apps" when
+Android asks. Every change to the default branch publishes a new release.
+
+Every push also keeps the APK as a build artifact:
 
 1. Open the **Actions** tab of this repository and click the latest green
    **Build APK** run.
