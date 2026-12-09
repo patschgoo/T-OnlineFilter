@@ -1,0 +1,37 @@
+package de.patschgo.tonlinefilter
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SenderRulesTest {
+
+    private val rules = SenderRules(
+        blocked = listOf("t-online.de", "@hotmail.com"),
+        allowed = listOf("Mum@T-Online.de", "@friends.hotmail.com"),
+    )
+
+    @Test fun movesBlockedDomains() {
+        assertTrue(rules.shouldMove("spammer@t-online.de"))
+        assertTrue(rules.shouldMove("SPAMMER@HOTMAIL.COM"))
+        assertTrue(rules.shouldMove("x@mail.t-online.de"))
+    }
+
+    @Test fun allowListWins() {
+        assertFalse(rules.shouldMove("mum@t-online.de"))
+        assertFalse(rules.shouldMove("bob@friends.hotmail.com"))
+    }
+
+    @Test fun ignoresOtherDomains() {
+        assertFalse(rules.shouldMove("someone@gmail.com"))
+        assertFalse(rules.shouldMove("x@not-t-online.de"))
+        assertFalse(rules.shouldMove("t-online.de@gmail.com"))
+        assertFalse(rules.shouldMove(null))
+        assertFalse(rules.shouldMove("broken"))
+    }
+
+    @Test fun parsesLists() {
+        val list = SenderRules.parseList(" a.de \n\n b.de, c.de;d.de ")
+        assertTrue(list == listOf("a.de", "b.de", "c.de", "d.de"))
+    }
+}

@@ -1,0 +1,48 @@
+# T-Online Spamfilter (Android)
+
+A small Android app that logs in to a T-Online mailbox over IMAP
+(`secureimap.t-online.de:993`) every 15 minutes and moves mail from blocked
+sender domains (by default `@t-online.de` and `@hotmail.com`) into the spam
+folder on the server. Any mail app, including the T-Online app, then shows a
+clean inbox.
+
+## Get the APK
+
+Every push builds a debug APK with GitHub Actions.
+
+1. Open the **Actions** tab of this repository and click the latest green
+   **Build APK** run.
+2. Under **Artifacts**, download `T-OnlineFilter-debug-apk` (a zip file).
+3. Unzip it and copy `app-debug.apk` to the phone (or download it on the phone
+   directly), open it and allow "install unknown apps" when Android asks.
+
+## Set up
+
+1. In the Telekom customer centre, set an **E-Mail-Passwort** for your address
+   (the normal login password usually does not work for other apps).
+2. Open the app and enter your address and that password. The password is
+   stored encrypted with a key from the Android Keystore.
+3. Check the blocked domains, one per line.
+4. Add everyone who must never be moved to the allow-list: full addresses
+   (`mum@t-online.de`) or whole domains (`@example.de`). **Add your own address**
+   if it is a t-online.de address.
+5. Leave the spam folder empty to detect it automatically (T-Online calls it
+   `Spamverdacht`), or type its exact name.
+6. Tap **Save and check now** and look at the status line.
+7. Tap **Turn off battery optimisation** so Android does not stop the
+   background job. On Samsung/Xiaomi phones also allow the app to run in the
+   background in the phone's own battery settings.
+
+## Notes
+
+* Android runs the job about every 15 minutes, which is the shortest interval
+  it allows. It can delay runs when the phone is in deep sleep.
+* Only the sender's address is checked (the `From` header), and the allow-list
+  always wins.
+* Mail is moved, never deleted, so anything moved by mistake can be moved back
+  from the spam folder.
+
+## Build locally
+
+Open the folder in Android Studio and run the `app` configuration, or run
+`./gradlew assembleDebug`.

@@ -1,0 +1,70 @@
+package de.patschgo.tonlinefilter
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import java.text.DateFormat
+import java.util.Date
+import java.util.concurrent.TimeUnit
+import javax.mail.AuthenticationFailedException
+
+class FilterWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+
+    override fun doWork(): Result {
+        val settings = Settings(applicationContext)
+        val now = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date())
+        val password = settings.getPassword()
+        if (settings.email.isBlank() || password.isNullOrEmpty()) {
+            settings.status = "$now: E-mail address or password missing."
+            return Result.success()
+        }
+        return try {
+            val outcome = MailFilter(settings.email, password, settings.rules(), settings.spamFolder).run()
+            settings.appendLog(outcome.moved.map { "$now  $it" })
+            settings.status = "$now: OK, moved ${outcome.moved.size} message(s) to \"${outcome.spamFolder}\"."
+            Result.success()
+        } catch (e: AuthenticationFailedException) {
+            settings.status = "$now: Login failed. Check the address and the E-Mail-Passwort. (${e.message})"
+            Result.success()
+        } catch (e: Exception) {
+            settings.status = "$now: Error: ${e.javaClass.simpleName}: ${e.message}"
+            // Network trouble is usually temporary; the next periodic run will try again.
+            Result.success()
+        }
+    }
+
+    companion object {
+        private const val PERIODIC = "spam-filter-periodic"
+        private const val ONCE = "spam-filter-once"
+
+        private val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        fun schedule(context: Context, enabled: Boolean) {
+            val wm = WorkManager.getInstance(context)
+            if (!enabled) {
+                wm.cancelUniqueWork(PERIODIC)
+                return
+            }
+            val request = PeriodicWorkRequestBuilder<FilterWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(constraints)
+                .build()
+            wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)
+        }
+
+        fun runNow(context: Context) {
+            val request = OneTimeWorkRequestBuilder<FilterWorker>()
+                .setConstraints(constraints)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(ONCE, ExistingWorkPolicy.REPLACE, request)
+        }
+    }
+}
