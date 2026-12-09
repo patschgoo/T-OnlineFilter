@@ -35,9 +35,36 @@ class Settings(context: Context) {
         get() = prefs.getString(KEY_SPAM_FOLDER, "") ?: ""
         set(v) = prefs.edit().putString(KEY_SPAM_FOLDER, v.trim()).apply()
 
-    var enabled: Boolean
-        get() = prefs.getBoolean(KEY_ENABLED, true)
-        set(v) = prefs.edit().putBoolean(KEY_ENABLED, v).apply()
+    /** Minutes between automatic checks; 0 means off. */
+    var intervalMinutes: Int
+        get() = when {
+            prefs.contains(KEY_INTERVAL) -> prefs.getInt(KEY_INTERVAL, 15)
+            !prefs.getBoolean(KEY_ENABLED, true) -> 0 // setting from older versions
+            else -> 15
+        }
+        set(v) = prefs.edit().putInt(KEY_INTERVAL, v).apply()
+
+    /** Number of mails moved since [totalSince]. */
+    val totalMoved: Long get() = prefs.getLong(KEY_TOTAL, 0L)
+
+    /** When counting started (epoch millis), 0 if nothing counted yet. */
+    val totalSince: Long get() = prefs.getLong(KEY_TOTAL_SINCE, 0L)
+
+    fun addToTotal(count: Int) {
+        if (count <= 0) return
+        val editor = prefs.edit().putLong(KEY_TOTAL, totalMoved + count)
+        if (totalSince == 0L) editor.putLong(KEY_TOTAL_SINCE, System.currentTimeMillis())
+        editor.apply()
+    }
+
+    fun resetTotal() {
+        prefs.edit().remove(KEY_TOTAL).remove(KEY_TOTAL_SINCE).apply()
+    }
+
+    fun clearLog() {
+        log = ""
+        FilterWidget.updateAll(appContext)
+    }
 
     var status: String
         get() = prefs.getString(KEY_STATUS, "Not run yet.") ?: ""
@@ -117,6 +144,20 @@ class Settings(context: Context) {
         const val KEY_ALLOWED = "allowed"
         const val KEY_SPAM_FOLDER = "spam_folder"
         const val KEY_ENABLED = "enabled"
+        const val KEY_INTERVAL = "interval_minutes"
+        const val KEY_TOTAL = "total_moved"
+        const val KEY_TOTAL_SINCE = "total_since"
+
+        /** Choices offered in the app: minutes to label. 0 = off. */
+        val INTERVALS = listOf(
+            0 to "Off",
+            15 to "Every 15 minutes",
+            30 to "Every 30 minutes",
+            60 to "Every hour",
+            180 to "Every 3 hours",
+            360 to "Every 6 hours",
+            1440 to "Once a day",
+        )
         const val KEY_STATUS = "status"
         const val KEY_SHORT_STATUS = "short_status"
         const val KEY_LOG = "log"

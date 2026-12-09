@@ -8,9 +8,12 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
+import java.text.DateFormat
+import java.util.Date
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 
@@ -23,7 +26,7 @@ class MainActivity : Activity() {
     private lateinit var blocked: EditText
     private lateinit var allowed: EditText
     private lateinit var spamFolder: EditText
-    private lateinit var enabled: CheckBox
+    private lateinit var interval: Spinner
     private lateinit var battery: Button
     private lateinit var status: TextView
 
@@ -31,7 +34,9 @@ class MainActivity : Activity() {
     private var askedAboutBattery = false
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == Settings.KEY_STATUS || key == Settings.KEY_LOG) runOnUiThread { showStatus() }
+        if (key == Settings.KEY_STATUS || key == Settings.KEY_LOG || key == Settings.KEY_TOTAL) {
+            runOnUiThread { showStatus() }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,7 +51,10 @@ class MainActivity : Activity() {
         blocked = findViewById(R.id.blocked)
         allowed = findViewById(R.id.allowed)
         spamFolder = findViewById(R.id.spamFolder)
-        enabled = findViewById(R.id.enabled)
+        interval = findViewById(R.id.interval)
+        interval.adapter = ArrayAdapter(
+            this, android.R.layout.simple_spinner_dropdown_item, Settings.INTERVALS.map { it.second }
+        )
         battery = findViewById(R.id.battery)
         status = findViewById(R.id.status)
 
@@ -55,7 +63,8 @@ class MainActivity : Activity() {
             blocked.setText(settings.blockedText)
             allowed.setText(settings.allowedText)
             spamFolder.setText(settings.spamFolder)
-            enabled.isChecked = settings.enabled
+            val index = Settings.INTERVALS.indexOfFirst { it.first == settings.intervalMinutes }
+            interval.setSelection(if (index >= 0) index else 1)
         }
 
         findViewById<Button>(R.id.save).setOnClickListener {
@@ -68,6 +77,14 @@ class MainActivity : Activity() {
             }
         }
         battery.setOnClickListener { requestBatteryExemption() }
+        findViewById<Button>(R.id.clearLog).setOnClickListener {
+            settings.clearLog()
+            showStatus()
+        }
+        findViewById<Button>(R.id.resetTotal).setOnClickListener {
+            settings.resetTotal()
+            showStatus()
+        }
     }
 
     override fun onResume() {
@@ -111,8 +128,8 @@ class MainActivity : Activity() {
         settings.blockedText = SenderRules.parseList(blocked.text.toString()).joinToString("\n")
         settings.allowedText = SenderRules.parseList(allowed.text.toString()).joinToString("\n")
         settings.spamFolder = spamFolder.text.toString()
-        settings.enabled = enabled.isChecked
-        FilterWorker.schedule(this, settings.enabled)
+        settings.intervalMinutes = Settings.INTERVALS[interval.selectedItemPosition].first
+        FilterWorker.schedule(this, settings.intervalMinutes)
         passwordState.text = "A password is saved (encrypted)."
         return true
     }
@@ -121,6 +138,11 @@ class MainActivity : Activity() {
         val log = settings.log
         status.text = buildString {
             append(settings.status)
+            append("\n\nTotal moved: ${settings.totalMoved}")
+            if (settings.totalSince > 0) {
+                val since = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(settings.totalSince))
+                append(" (since $since)")
+            }
             if (log.isNotBlank()) {
                 append("\n\nRecently moved:\n")
                 append(log)

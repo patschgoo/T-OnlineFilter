@@ -52,8 +52,12 @@ the app.
 
 ## Notes
 
-* Android runs the job about every 15 minutes, which is the shortest interval
-  it allows. It can delay runs when the phone is in deep sleep.
+* Under **Check automatically** choose Off, every 15 or 30 minutes, every 1,
+  3 or 6 hours, or once a day. 15 minutes is the shortest interval Android
+  allows, and it can delay runs when the phone is in deep sleep.
+* The status shows how many mails were moved in total. **Clear moved list**
+  empties the list of recently moved mails, and **Reset total** sets the count
+  back to 0.
 * Only the sender's address is checked (the `From` header), and the allow-list
   always wins.
 * Mail is moved, never deleted, so anything moved by mistake can be moved back

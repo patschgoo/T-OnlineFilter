@@ -30,6 +30,7 @@ class FilterWorker(context: Context, params: WorkerParameters) : Worker(context,
         return try {
             val outcome = MailFilter(settings.email, password, settings.rules(), settings.spamFolder).run()
             settings.appendLog(outcome.moved.map { "$now  $it" })
+            settings.addToTotal(outcome.moved.size)
             settings.report(
                 "$now: OK, moved ${outcome.moved.size} message(s) to \"${outcome.spamFolder}\".",
                 "$time · ${outcome.moved.size} moved"
@@ -56,13 +57,15 @@ class FilterWorker(context: Context, params: WorkerParameters) : Worker(context,
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
-        fun schedule(context: Context, enabled: Boolean) {
+        /** Schedules automatic checks every [intervalMinutes] (15 is Android's minimum); 0 turns them off. */
+        fun schedule(context: Context, intervalMinutes: Int) {
             val wm = WorkManager.getInstance(context)
-            if (!enabled) {
+            if (intervalMinutes <= 0) {
                 wm.cancelUniqueWork(PERIODIC)
                 return
             }
-            val request = PeriodicWorkRequestBuilder<FilterWorker>(15, TimeUnit.MINUTES)
+            val minutes = intervalMinutes.coerceAtLeast(15).toLong()
+            val request = PeriodicWorkRequestBuilder<FilterWorker>(minutes, TimeUnit.MINUTES)
                 .setConstraints(constraints)
                 .build()
             wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)

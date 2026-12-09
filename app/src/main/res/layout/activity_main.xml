@@ -88,12 +88,18 @@
             android:hint="Leave empty to detect automatically"
             android:inputType="text" />
 
-        <CheckBox
-            android:id="@+id/enabled"
+        <TextView
+            style="@android:style/TextAppearance.Material.Subhead"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Filter automatically every 15 minutes" />
+            android:layout_marginTop="16dp"
+            android:text="Check automatically" />
+
+        <Spinner
+            android:id="@+id/interval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp" />
 
         <Button
             android:id="@+id/save"
@@ -126,5 +132,26 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textIsSelectable="true" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/clearLog"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Clear moved list" />
+
+            <Button
+                android:id="@+id/resetTotal"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Reset total" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
