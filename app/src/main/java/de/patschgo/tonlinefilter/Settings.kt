@@ -14,6 +14,8 @@ import javax.crypto.spec.GCMParameterSpec
 /** App settings. The password is encrypted with a key held in the Android Keystore. */
 class Settings(context: Context) {
 
+    private val appContext: Context = context.applicationContext
+
     val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -39,7 +41,10 @@ class Settings(context: Context) {
 
     var status: String
         get() = prefs.getString(KEY_STATUS, "Not run yet.") ?: ""
-        set(v) = prefs.edit().putString(KEY_STATUS, v).apply()
+        set(v) {
+            prefs.edit().putString(KEY_STATUS, v).apply()
+            FilterWidget.updateAll(appContext)
+        }
 
     var log: String
         get() = prefs.getString(KEY_LOG, "") ?: ""
