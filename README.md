@@ -33,7 +33,8 @@ Every push also keeps the APK as a build artifact:
 5. Leave the spam folder empty to detect it automatically (T-Online calls it
    `Spamverdacht`), or type its exact name.
 6. Tap **Save and check now** and look at the status line.
-7. Tap **Turn off battery optimisation** so Android does not stop the
+7. Allow the battery optimisation request (the app asks each time it opens
+   until it is off, or tap **Turn off battery optimisation**) so Android does not stop the
    background job. On Samsung/Xiaomi phones also allow the app to run in the
    background in the phone's own battery settings.
 

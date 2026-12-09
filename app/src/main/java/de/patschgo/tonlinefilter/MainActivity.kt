@@ -27,6 +27,9 @@ class MainActivity : Activity() {
     private lateinit var battery: Button
     private lateinit var status: TextView
 
+    /** Ask about battery optimisation at most once each time the app is opened. */
+    private var askedAboutBattery = false
+
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == Settings.KEY_STATUS || key == Settings.KEY_LOG) runOnUiThread { showStatus() }
     }
@@ -35,6 +38,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         settings = Settings(this)
+        askedAboutBattery = savedInstanceState?.getBoolean(STATE_ASKED_BATTERY) ?: false
 
         email = findViewById(R.id.email)
         password = findViewById(R.id.password)
@@ -72,6 +76,15 @@ class MainActivity : Activity() {
         passwordState.text = if (settings.hasPassword()) "A password is saved (encrypted)." else "No password saved yet."
         updateBatteryButton()
         showStatus()
+        if (!askedAboutBattery && !isIgnoringBatteryOptimisation()) {
+            askedAboutBattery = true
+            requestBatteryExemption()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_ASKED_BATTERY, askedAboutBattery)
     }
 
     override fun onPause() {
@@ -134,5 +147,9 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
+    }
+
+    companion object {
+        private const val STATE_ASKED_BATTERY = "asked_battery"
     }
 }
