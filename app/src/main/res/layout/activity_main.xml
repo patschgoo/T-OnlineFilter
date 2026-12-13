@@ -45,6 +45,12 @@
             android:layout_marginTop="16dp"
             android:text="Blocked sender domains (one per line)" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="live.de or *.live.de also blocks every subdomain, e.g. info@llo.live.de."
+            android:textSize="12sp" />
+
         <EditText
             android:id="@+id/blocked"
             android:layout_width="match_parent"
@@ -63,7 +69,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Full addresses (mum@t-online.de) or whole domains (@example.de). Add your own address too."
+            android:text="Full addresses (mum@t-online.de) or whole domains incl. subdomains (@example.de or @*.example.de). Add your own address too."
             android:textSize="12sp" />
 
         <EditText

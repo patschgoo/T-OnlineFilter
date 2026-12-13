@@ -30,6 +30,28 @@ class SenderRulesTest {
         assertFalse(rules.shouldMove("broken"))
     }
 
+    @Test fun wildcardDomains() {
+        val r = SenderRules(
+            blocked = listOf("*.live.de", "@*.live.nl", " *@spam.com "),
+            allowed = listOf("@*.good.live.de", "*@ok.live.nl"),
+        )
+        assertTrue(r.shouldMove("info@llo.live.de"))
+        assertTrue(r.shouldMove("x@a.b.live.de"))
+        assertTrue(r.shouldMove("x@live.de"))
+        assertTrue(r.shouldMove("5441147@kqfnydd.live.nl"))
+        assertTrue(r.shouldMove("a@spam.com"))
+        assertFalse(r.shouldMove("x@olive.de"))
+        assertFalse(r.shouldMove("x@mail.good.live.de"))
+        assertFalse(r.shouldMove("x@ok.live.nl"))
+        assertTrue(r.blockedDomainList.sorted() == listOf("live.de", "live.nl", "spam.com"))
+    }
+
+    @Test fun ignoresBrokenEntries() {
+        assertTrue(SenderRules.normaliseDomain("*") == null)
+        assertTrue(SenderRules.normaliseDomain("a*b.de") == null)
+        assertTrue(SenderRules.normaliseDomain("*.") == null)
+    }
+
     @Test fun parsesLists() {
         val list = SenderRules.parseList(" a.de \n\n b.de, c.de;d.de ")
         assertTrue(list == listOf("a.de", "b.de", "c.de", "d.de"))

@@ -5,8 +5,11 @@ import java.util.Locale
 /**
  * Decides whether a sender address should be moved to spam.
  *
- * Blocked entries are domains ("t-online.de" or "@t-online.de"); subdomains match too.
- * Allow-list entries are either full addresses ("mum@t-online.de") or domains ("@example.de").
+ * Blocked entries are domains ("live.de", "@live.de" or the wildcard form "*.live.de").
+ * Every form matches the domain itself and all of its subdomains, so "live.de" and "*.live.de"
+ * both catch info@llo.live.de and x@a.b.live.de.
+ * Allow-list entries are either full addresses ("mum@t-online.de") or domains
+ * ("@example.de", "@*.example.de", "*@example.de"), with the same subdomain matching.
  * The allow-list always wins.
  */
 class SenderRules(blocked: Collection<String>, allowed: Collection<String>) {
@@ -18,7 +21,7 @@ class SenderRules(blocked: Collection<String>, allowed: Collection<String>) {
     private val allowedDomains: Set<String>
 
     init {
-        val cleaned = allowed.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }
+        val cleaned = allowed.map { it.trim().lowercase(Locale.ROOT).removePrefix("*") }.filter { it.isNotEmpty() }
         allowedAddresses = cleaned.filter { it.indexOf('@') > 0 }.toSet()
         allowedDomains = cleaned.filter { it.indexOf('@') <= 0 }.mapNotNull { normaliseDomain(it) }.toSet()
     }
@@ -37,8 +40,12 @@ class SenderRules(blocked: Collection<String>, allowed: Collection<String>) {
 
     companion object {
         fun normaliseDomain(raw: String): String? {
-            val d = raw.trim().lowercase(Locale.ROOT).removePrefix("@").trim('.')
-            return d.ifEmpty { null }
+            // Accepts "live.de", "@live.de", "*.live.de", "@*.live.de" and "*@live.de".
+            val d = raw.trim().lowercase(Locale.ROOT)
+                .removePrefix("*").removePrefix("@").removePrefix("*")
+                .trim('.')
+            if (d.isEmpty() || d.contains('*') || d.contains('@')) return null
+            return d
         }
 
         fun domainMatches(domain: String, rule: String): Boolean =
