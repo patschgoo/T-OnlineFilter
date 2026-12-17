@@ -60,7 +60,10 @@ the app.
   keeps the last 2000 entries), and **Reset total** sets the count
   back to 0.
 * Only the sender's address is checked (the `From` header), and the allow-list
-  always wins.
+  always wins. The `From` header can be faked, so a spammer could pretend to be
+  someone on the allow-list and stay in the inbox.
+* Block-list entries must be real domains such as `live.de`. Entries like `de`
+  or `*.de` are refused, because they would move almost every mail.
 * Mail is moved, never deleted, so anything moved by mistake can be moved back
   from the spam folder.
 

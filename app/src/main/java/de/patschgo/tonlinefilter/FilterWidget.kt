@@ -27,7 +27,7 @@ open class FilterWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_CHECK_NOW) {
-            Settings(context).report("Checking…", "Checking…")
+            Settings(context).report("Check requested, waiting for a connection…", "Waiting…")
             FilterWorker.runNow(context)
         }
     }

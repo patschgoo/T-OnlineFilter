@@ -5,8 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Read-only by default; only the publish job below may change the release.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -24,8 +25,29 @@ jobs:
       - name: Run unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
+      # Uses the private signing key from the repository secrets if it is set up
+      # (it is never available to pull requests from forks).
+      - name: Prepare signing key
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          else
+            echo "No release key configured; signing with a temporary debug key."
+          fi
+
       - name: Build release APK
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleRelease
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -33,16 +55,32 @@ jobs:
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
-      # On the default branch, publish the APK as the "latest" GitHub Release
-      # so it can be downloaded straight to the phone.
+  # On the default branch, publish the APK as the "latest" GitHub Release
+  # so it can be downloaded straight to the phone.
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-latest
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: T-OnlineFilter-apk
+          path: apk
+
       - name: Publish release
-        if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk T-OnlineFilter.apk
+          cp apk/app-release.apk T-OnlineFilter.apk
           gh release delete latest --cleanup-tag --yes || true
           gh release create latest T-OnlineFilter.apk \
             --target "$GITHUB_SHA" \
-            --title "T-Online Spamfilter (build ${{ github.run_number }})" \
+            --title "T-Online Spamfilter (build $RUN_NUMBER)" \
             --notes "Download T-OnlineFilter.apk below and open it on your Android phone. Built from ${GITHUB_SHA::7}."

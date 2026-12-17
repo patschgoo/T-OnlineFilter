@@ -60,11 +60,12 @@ class MailFilter(
                 val toMove = mutableListOf<Message>()
                 val described = mutableListOf<String>()
                 for (msg in candidates) {
-                    val from = msg.from?.firstOrNull() as? InternetAddress ?: continue
+                    // A malformed header must not stop the whole run.
+                    val from = runCatching { msg.from?.firstOrNull() as? InternetAddress }.getOrNull() ?: continue
                     if (rules.shouldMove(from.address)) {
                         toMove += msg
                         val subject = runCatching { msg.subject }.getOrNull().orEmpty()
-                        described += "${from.address}: $subject"
+                        described += "${clean(from.address, 254)}: ${clean(subject, 200)}"
                     }
                 }
                 if (toMove.isEmpty()) return Outcome(emptyList(), spam.fullName)
@@ -75,20 +76,26 @@ class MailFilter(
                 } else {
                     inbox.copyMessages(msgs, spam)
                     inbox.setFlags(msgs, Flags(Flags.Flag.DELETED), true)
+                    // Only remove our own messages. A plain EXPUNGE would also wipe out any other
+                    // inbox mail that a different mail program had marked as deleted, so without
+                    // UIDPLUS the originals are just left marked (they are skipped next time).
                     if (store.hasCapability("UIDPLUS")) inbox.expunge(msgs)
-                    else inbox.expunge()
                 }
                 return Outcome(described, spam.fullName)
             } finally {
-                if (inbox.isOpen) inbox.close(false)
+                // Never let a failing close hide the real error.
+                runCatching { if (inbox.isOpen) inbox.close(false) }
             }
         } finally {
-            store.close()
+            runCatching { store.close() }
         }
     }
 
     private fun findSpamFolder(store: IMAPStore): Folder {
         if (spamFolderName.isNotBlank()) {
+            if (spamFolderName.equals("INBOX", ignoreCase = true)) {
+                throw IllegalStateException("The spam folder cannot be the inbox.")
+            }
             val f = store.getFolder(spamFolderName)
             if (f.exists()) return f
             throw IllegalStateException("Spam folder \"$spamFolderName\" not found. Folders: ${folderNames(store)}")
@@ -97,12 +104,22 @@ class MailFilter(
         // Prefer the folder the server marks as junk (RFC 6154).
         all.firstOrNull { f -> (f as? IMAPFolder)?.attributes?.any { it.equals("\\Junk", true) } == true }
             ?.let { return it }
+        // Otherwise look for a usual name, preferring top-level folders over nested ones.
+        val usable = all.filter { f ->
+            (f as? IMAPFolder)?.attributes?.none { it.equals("\\Noselect", true) } ?: true
+        }.sortedBy { it.fullName.count { c -> c == '/' || c == '.' } }
         for (name in SPAM_NAMES) {
-            all.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { return it }
+            usable.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let { return it }
         }
         throw IllegalStateException(
             "Could not find the spam folder. Enter its name in the settings. Folders: ${folderNames(store)}"
         )
+    }
+
+    /** Removes line breaks and other control characters from mail data and caps its length. */
+    private fun clean(text: String, max: Int): String {
+        val oneLine = text.replace(Regex("\\p{Cntrl}+"), " ").trim()
+        return if (oneLine.length > max) oneLine.take(max) + "…" else oneLine
     }
 
     private fun folderNames(store: IMAPStore): String =
