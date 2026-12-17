@@ -13,20 +13,40 @@ import androidx.work.WorkerParameters
 import java.text.DateFormat
 import java.util.Date
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.mail.AuthenticationFailedException
 
 class FilterWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
 
     override fun doWork(): Result {
+        // Only one check at a time: a widget tap during a background run must not start a
+        // second IMAP session on the same mails (duplicates, lost counts, false errors).
+        if (!RUNNING.compareAndSet(false, true)) return Result.success()
+        try {
+            return check()
+        } finally {
+            RUNNING.set(false)
+        }
+    }
+
+    private fun check(): Result {
         val settings = Settings(applicationContext)
         val date = Date()
         val now = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(date)
         val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(date)
         val password = settings.getPassword()
+        if (password == null && settings.hasPassword()) {
+            settings.report(
+                "$now: The saved password can no longer be read. Open the app and enter it again.",
+                "$time · re-enter password"
+            )
+            return Result.success()
+        }
         if (settings.email.isBlank() || password.isNullOrEmpty()) {
             settings.report("$now: E-mail address or password missing.", "$time · login missing")
             return Result.success()
         }
+        settings.report("Checking…", "Checking…")
         return try {
             val outcome = MailFilter(settings.email, password, settings.rules(), settings.spamFolder).run()
             settings.appendLog(outcome.moved.map { "$now  $it" })
@@ -52,6 +72,7 @@ class FilterWorker(context: Context, params: WorkerParameters) : Worker(context,
     companion object {
         private const val PERIODIC = "spam-filter-periodic"
         private const val ONCE = "spam-filter-once"
+        private val RUNNING = AtomicBoolean(false)
 
         private val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -71,11 +92,12 @@ class FilterWorker(context: Context, params: WorkerParameters) : Worker(context,
             wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
 
+        /** Starts a check as soon as there is a network; a tap while one is queued is ignored. */
         fun runNow(context: Context) {
             val request = OneTimeWorkRequestBuilder<FilterWorker>()
                 .setConstraints(constraints)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(ONCE, ExistingWorkPolicy.REPLACE, request)
+            WorkManager.getInstance(context).enqueueUniqueWork(ONCE, ExistingWorkPolicy.KEEP, request)
         }
     }
 }

@@ -11,18 +11,33 @@ android {
         applicationId = "de.patschgo.tonlinefilter"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
+        // Each CI build gets a higher number, so Android always sees it as an update.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "1.0"
+    }
+
+    // A fixed private key lets each new APK install as an update over the old one.
+    // CI provides it from GitHub secrets (never committed); without them the build
+    // falls back to a debug key, which changes on every CI run.
+    val releaseKeystore = System.getenv("RELEASE_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             // The published APK is a release build (not debuggable, so it cannot be
-            // inspected over USB). There is no private release key, so it is signed
-            // with the same debug key as before.
+            // inspected over USB).
             isMinifyEnabled = false
             isDebuggable = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 

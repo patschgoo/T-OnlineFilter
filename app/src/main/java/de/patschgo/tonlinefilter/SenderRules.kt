@@ -15,13 +15,21 @@ import java.util.Locale
 class SenderRules(blocked: Collection<String>, allowed: Collection<String>) {
 
     private val blockedDomains: Set<String> =
-        blocked.mapNotNull { normaliseDomain(it) }.toSet()
+        blocked.mapNotNull { normaliseBlockedDomain(it) }.toSet()
 
     private val allowedAddresses: Set<String>
     private val allowedDomains: Set<String>
 
     init {
-        val cleaned = allowed.map { it.trim().lowercase(Locale.ROOT).removePrefix("*") }.filter { it.isNotEmpty() }
+        val cleaned = allowed
+            .map { it.trim().lowercase(Locale.ROOT).removePrefix("*") }
+            .map { entry ->
+                // "Mum <mum@x.de>" or "<mum@x.de>": keep only the address.
+                val open = entry.lastIndexOf('<')
+                val close = entry.lastIndexOf('>')
+                if (open >= 0 && close > open) entry.substring(open + 1, close).trim() else entry
+            }
+            .filter { it.isNotEmpty() }
         allowedAddresses = cleaned.filter { it.indexOf('@') > 0 }.toSet()
         allowedDomains = cleaned.filter { it.indexOf('@') <= 0 }.mapNotNull { normaliseDomain(it) }.toSet()
     }
@@ -32,8 +40,9 @@ class SenderRules(blocked: Collection<String>, allowed: Collection<String>) {
         val addr = address?.trim()?.lowercase(Locale.ROOT) ?: return false
         val at = addr.lastIndexOf('@')
         if (at <= 0 || at == addr.length - 1) return false
-        val domain = addr.substring(at + 1)
-        if (addr in allowedAddresses) return false
+        val domain = addr.substring(at + 1).trimEnd('.')
+        if (domain.isEmpty()) return false
+        if (addr.substring(0, at + 1) + domain in allowedAddresses) return false
         if (allowedDomains.any { domainMatches(domain, it) }) return false
         return blockedDomains.any { domainMatches(domain, it) }
     }
@@ -47,6 +56,17 @@ class SenderRules(blocked: Collection<String>, allowed: Collection<String>) {
             if (d.isEmpty() || d.contains('*') || d.contains('@')) return null
             return d
         }
+
+        /**
+         * Like [normaliseDomain], but also refuses entries without a dot ("de", "*.de", "t-online"),
+         * because one such typo in the block list would move almost every mail.
+         */
+        fun normaliseBlockedDomain(raw: String): String? =
+            normaliseDomain(raw)?.takeIf { it.contains('.') }
+
+        /** Block-list entries that will be ignored, so the app can point them out. */
+        fun invalidBlockedEntries(entries: Collection<String>): List<String> =
+            entries.filter { normaliseBlockedDomain(it) == null }
 
         fun domainMatches(domain: String, rule: String): Boolean =
             domain == rule || domain.endsWith(".$rule")

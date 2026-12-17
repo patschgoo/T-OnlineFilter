@@ -38,7 +38,7 @@ class SenderRulesTest {
         assertTrue(r.shouldMove("info@llo.live.de"))
         assertTrue(r.shouldMove("x@a.b.live.de"))
         assertTrue(r.shouldMove("x@live.de"))
-        assertTrue(r.shouldMove("5441147@kqfnydd.live.nl"))
+        assertTrue(r.shouldMove("x@abc.live.nl"))
         assertTrue(r.shouldMove("a@spam.com"))
         assertFalse(r.shouldMove("x@olive.de"))
         assertFalse(r.shouldMove("x@mail.good.live.de"))
@@ -55,5 +55,28 @@ class SenderRulesTest {
     @Test fun parsesLists() {
         val list = SenderRules.parseList(" a.de \n\n b.de, c.de;d.de ")
         assertTrue(list == listOf("a.de", "b.de", "c.de", "d.de"))
+    }
+
+    @Test fun rejectsBlockEntriesWithoutDot() {
+        val r = SenderRules(blocked = listOf("de", "*.de", "@com", "t-online", "live.de"), allowed = emptyList())
+        assertTrue(r.blockedDomainList == listOf("live.de"))
+        assertFalse(r.shouldMove("someone@gmail.de"))
+        assertTrue(
+            SenderRules.invalidBlockedEntries(listOf("de", "live.de", "bad@live.de", "*")) ==
+                listOf("de", "bad@live.de", "*")
+        )
+    }
+
+    @Test fun senderDomainWithTrailingDot() {
+        assertTrue(rules.shouldMove("spammer@t-online.de."))
+        assertFalse(rules.shouldMove("x@."))
+        assertFalse(rules.shouldMove("mum@t-online.de."))
+    }
+
+    @Test fun allowListAcceptsAddressInAngleBrackets() {
+        val r = SenderRules(blocked = listOf("t-online.de"), allowed = listOf("Mum <mum@t-online.de>", "<dad@t-online.de>"))
+        assertFalse(r.shouldMove("mum@t-online.de"))
+        assertFalse(r.shouldMove("dad@t-online.de"))
+        assertTrue(r.shouldMove("other@t-online.de"))
     }
 }

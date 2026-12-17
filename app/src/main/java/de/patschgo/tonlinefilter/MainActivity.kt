@@ -73,7 +73,7 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.runNow).setOnClickListener {
             if (save()) {
-                settings.report("Checking…", "Checking…")
+                settings.report("Check requested, waiting for a connection…", "Waiting…")
                 FilterWorker.runNow(this)
             }
         }
@@ -92,7 +92,11 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         settings.prefs.registerOnSharedPreferenceChangeListener(prefListener)
-        passwordState.text = if (settings.hasPassword()) "A password is saved (encrypted)." else "No password saved yet."
+        passwordState.text = when {
+            settings.passwordUnreadable() -> "The saved password can no longer be read. Please enter it again."
+            settings.hasPassword() -> "A password is saved (encrypted)."
+            else -> "No password saved yet."
+        }
         updateBatteryButton()
         showStatus()
         if (!askedAboutBattery && !isIgnoringBatteryOptimisation()) {
@@ -122,12 +126,24 @@ class MainActivity : Activity() {
             password.error = "Enter your E-Mail-Passwort"
             return false
         }
-        settings.email = address
+        val blockedEntries = SenderRules.parseList(blocked.text.toString())
+        val invalid = SenderRules.invalidBlockedEntries(blockedEntries)
+        if (invalid.isNotEmpty()) {
+            blocked.error = "Not a domain like live.de (would be ignored or catch far too much): " +
+                invalid.joinToString(", ")
+            return false
+        }
         if (newPassword.isNotEmpty()) {
-            settings.setPassword(newPassword)
+            try {
+                settings.setPassword(newPassword)
+            } catch (e: Exception) {
+                password.error = "Could not store the password securely on this phone (${e.javaClass.simpleName})"
+                return false
+            }
             password.setText("")
         }
-        settings.blockedText = SenderRules.parseList(blocked.text.toString()).joinToString("\n")
+        settings.email = address
+        settings.blockedText = blockedEntries.joinToString("\n")
         settings.allowedText = SenderRules.parseList(allowed.text.toString()).joinToString("\n")
         settings.spamFolder = spamFolder.text.toString()
         settings.intervalMinutes = Settings.INTERVALS[interval.selectedItemPosition].first
@@ -191,7 +207,8 @@ class MainActivity : Activity() {
         try {
             startActivity(direct)
         } catch (e: Exception) {
-            startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            // Some phones have neither screen; then there is nothing to show.
+            runCatching { startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
         }
     }
 

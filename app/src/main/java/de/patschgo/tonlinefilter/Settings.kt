@@ -52,6 +52,10 @@ class Settings(context: Context) {
 
     fun addToTotal(count: Int) {
         if (count <= 0) return
+        synchronized(LOCK) { addToTotalLocked(count) }
+    }
+
+    private fun addToTotalLocked(count: Int) {
         val editor = prefs.edit().putLong(KEY_TOTAL, totalMoved + count)
         if (totalSince == 0L) editor.putLong(KEY_TOTAL_SINCE, System.currentTimeMillis())
         editor.apply()
@@ -72,12 +76,14 @@ class Settings(context: Context) {
 
     /** Moves the current list of moved mails into [history] and empties it. */
     fun clearLog() {
-        val current = log.lines().filter { it.isNotBlank() }
-        if (current.isNotEmpty()) {
-            val old = history.lines().filter { it.isNotBlank() }
-            history = (current + old).take(MAX_HISTORY_LINES).joinToString("\n")
+        synchronized(LOCK) {
+            val current = log.lines().filter { it.isNotBlank() }
+            if (current.isNotEmpty()) {
+                val old = history.lines().filter { it.isNotBlank() }
+                history = (current + old).take(MAX_HISTORY_LINES).joinToString("\n")
+            }
+            log = ""
         }
-        log = ""
         FilterWidget.updateAll(appContext)
     }
 
@@ -105,6 +111,9 @@ class Settings(context: Context) {
 
     fun hasPassword(): Boolean = prefs.contains(KEY_PASSWORD)
 
+    /** True if a password is stored but can no longer be decrypted (e.g. the phone's key store was reset). */
+    fun passwordUnreadable(): Boolean = hasPassword() && getPassword() == null
+
     fun setPassword(plain: String) {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
@@ -130,8 +139,10 @@ class Settings(context: Context) {
     /** Adds lines to the top of the activity log, keeping the newest [MAX_LOG_LINES]. */
     fun appendLog(lines: List<String>) {
         if (lines.isEmpty()) return
-        val combined = (lines.reversed() + log.lines().filter { it.isNotBlank() }).take(MAX_LOG_LINES)
-        log = combined.joinToString("\n")
+        synchronized(LOCK) {
+            val combined = (lines.reversed() + log.lines().filter { it.isNotBlank() }).take(MAX_LOG_LINES)
+            log = combined.joinToString("\n")
+        }
     }
 
     private fun getOrCreateKey(): SecretKey {
@@ -152,6 +163,8 @@ class Settings(context: Context) {
     }
 
     companion object {
+        /** Guards read-modify-write updates of the log and counters across threads. */
+        private val LOCK = Any()
         const val PREFS = "settings"
         const val KEY_EMAIL = "email"
         const val KEY_PASSWORD = "password_enc"
