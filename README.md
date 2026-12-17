@@ -16,8 +16,8 @@ Every push also keeps the APK as a build artifact:
 
 1. Open the **Actions** tab of this repository and click the latest green
    **Build APK** run.
-2. Under **Artifacts**, download `T-OnlineFilter-debug-apk` (a zip file).
-3. Unzip it and copy `app-debug.apk` to the phone (or download it on the phone
+2. Under **Artifacts**, download `T-OnlineFilter-apk` (a zip file).
+3. Unzip it and copy `app-release.apk` to the phone (or download it on the phone
    directly), open it and allow "install unknown apps" when Android asks.
 
 ## Set up
@@ -68,3 +68,15 @@ the app.
 
 Open the folder in Android Studio and run the `app` configuration, or run
 `./gradlew assembleDebug`.
+
+## Privacy and security
+
+* The app only connects to `secureimap.t-online.de` on port 993, always
+  encrypted (TLS) with the server certificate and host name checked. It has no
+  analytics, ads or other network connections.
+* The E-Mail-Passwort is encrypted with a key that never leaves the phone's
+  Android Keystore. The address, lists and moved-mail history stay in the
+  app's private storage.
+* App data is excluded from Google backups and from phone-to-phone transfers,
+  so after moving to a new phone you enter the login again.
+* Nothing is written to the system log. The published APK is not debuggable.
