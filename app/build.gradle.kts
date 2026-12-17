@@ -17,7 +17,12 @@ android {
 
     buildTypes {
         release {
+            // The published APK is a release build (not debuggable, so it cannot be
+            // inspected over USB). There is no private release key, so it is signed
+            // with the same debug key as before.
             isMinifyEnabled = false
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

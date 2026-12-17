@@ -24,13 +24,13 @@ jobs:
       - name: Run unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
-      - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+      - name: Build release APK
+        run: ./gradlew --no-daemon assembleRelease
 
       - uses: actions/upload-artifact@v4
         with:
-          name: T-OnlineFilter-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: T-OnlineFilter-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
       # On the default branch, publish the APK as the "latest" GitHub Release
@@ -40,7 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk T-OnlineFilter.apk
+          cp app/build/outputs/apk/release/app-release.apk T-OnlineFilter.apk
           gh release delete latest --cleanup-tag --yes || true
           gh release create latest T-OnlineFilter.apk \
             --target "$GITHUB_SHA" \
