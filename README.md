@@ -38,6 +38,27 @@ Every push also keeps the APK as a build artifact:
    background job. On Samsung/Xiaomi phones also allow the app to run in the
    background in the phone's own battery settings.
 
+## Learning from your spam folder
+
+At each check the app compares the inbox and the spam folder with the last check:
+
+* **You moved a mail into spam:** the sender's domain is added to the blocked
+  domains, and a notification offers **Undo**. It takes effect from the next
+  check on.
+* For domains shared by many people (gmail.com, web.de, gmx.de, ...) and your
+  own domain, the app asks first.
+* It also asks first if you moved the mail before the app had ever seen it in
+  the inbox, because then it cannot be sure that it was you.
+* **You moved a mail from spam back to the inbox:** that mail stays there. If
+  its domain is blocked, the app asks whether to unblock the domain, allow only
+  this sender, or keep it blocked.
+* Spam that T-Online sorts out by itself, and mail you delete from the spam
+  folder, normally change nothing.
+
+Allow notifications to be asked straight away. Open questions are also shown
+when you open the app. The first check after installing only records what is in
+the two folders.
+
 ## Widgets
 
 Long-press the home screen, choose **Widgets** and pick one of the three
@@ -79,7 +100,8 @@ Open the folder in Android Studio and run the `app` configuration, or run
   analytics, ads or other network connections.
 * The E-Mail-Passwort is encrypted with a key that never leaves the phone's
   Android Keystore. The address, lists and moved-mail history stay in the
-  app's private storage.
+  app's private storage, and so do the short fingerprints of recent mails that
+  are used to notice moves.
 * App data is excluded from Google backups and from phone-to-phone transfers,
   so after moving to a new phone you enter the login again.
 * Nothing is written to the system log. The published APK is not debuggable.

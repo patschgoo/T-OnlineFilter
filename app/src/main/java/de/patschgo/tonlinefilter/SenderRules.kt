@@ -44,8 +44,16 @@ class SenderRules(blocked: Collection<String>, allowed: Collection<String>) {
         if (domain.isEmpty()) return false
         if (addr.substring(0, at + 1) + domain in allowedAddresses) return false
         if (allowedDomains.any { domainMatches(domain, it) }) return false
-        return blockedDomains.any { domainMatches(domain, it) }
+        return isBlocked(domain)
     }
+
+    /** True if [domain] is covered by the block list (ignoring the allow-list). */
+    fun isBlocked(domain: String): Boolean = blockedDomains.any { domainMatches(domain, it) }
+
+    /** True if the allow-list covers this plain lower-case address. */
+    fun isAllowed(address: String): Boolean =
+        address in allowedAddresses ||
+            allowedDomains.any { domainMatches(address.substringAfterLast('@'), it) }
 
     companion object {
         fun normaliseDomain(raw: String): String? {
@@ -70,6 +78,18 @@ class SenderRules(blocked: Collection<String>, allowed: Collection<String>) {
 
         fun domainMatches(domain: String, rule: String): Boolean =
             domain == rule || domain.endsWith(".$rule")
+
+        /** The entries in [blocked] that cause [domain] to be blocked. */
+        fun entriesBlocking(blocked: List<String>, domain: String): List<String> =
+            blocked.filter { e -> normaliseBlockedDomain(e)?.let { domainMatches(domain, it) } == true }
+
+        /**
+         * Applies the change from [old] to [new] to [edited], so that a domain added in the
+         * background is not lost when the user saves a text field that was filled before.
+         */
+        fun merge(edited: List<String>, old: List<String>, new: List<String>): List<String> =
+            if (edited == old) new
+            else edited.filterNot { it in old && it !in new } + new.filter { it !in old && it !in edited }
 
         /** Splits a text field into entries: one per line, commas and semicolons also accepted. */
         fun parseList(text: String): List<String> =

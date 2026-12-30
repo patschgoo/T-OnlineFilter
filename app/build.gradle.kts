@@ -68,4 +68,10 @@ dependencies {
     implementation("com.sun.mail:android-activation:1.6.8")
 
     testImplementation("junit:junit:4.13.2")
+    // In-memory IMAP server; the mail classes come from android-mail above.
+    testImplementation("com.icegreen:greenmail:1.6.15") {
+        exclude(group = "com.sun.mail")
+        exclude(group = "com.sun.activation")
+        exclude(group = "jakarta.activation")
+    }
 }
