@@ -48,11 +48,21 @@ class FilterWorker(context: Context, params: WorkerParameters) : Worker(context,
         }
         settings.report("Checking…", "Checking…")
         return try {
-            val outcome = MailFilter(settings.email, password, settings.rules(), settings.spamFolder).run()
+            val outcome = MailFilter(
+                settings.email, password, settings.rules(), settings.spamFolder, settings.trackerState
+            ).run()
+            // Newly learned domains count from the next check on, which leaves time to undo them.
+            val learned = settings.learn(outcome.changes)
+            settings.trackerState = outcome.changes.state
+            Questions.notify(applicationContext, learned.questions)
             settings.appendLog(outcome.moved.map { "$now  $it" })
             settings.addToTotal(outcome.moved.size)
+            val added = if (learned.addDomains.isEmpty()) "" else
+                " Added to blocked domains: ${learned.addDomains.joinToString(", ")}."
+            val waiting = settings.openQuestions().count { it.kind != Question.Kind.ADDED }
+            val asks = if (waiting == 0) "" else " $waiting question(s) waiting: open the app."
             settings.report(
-                "$now: OK, moved ${outcome.moved.size} message(s) to \"${outcome.spamFolder}\".",
+                "$now: OK, moved ${outcome.moved.size} message(s) to \"${outcome.spamFolder}\".$added$asks",
                 "$time · ${outcome.moved.size} moved"
             )
             Result.success()
